@@ -22,6 +22,7 @@
 #endif
 #define _kook_bridge_included
 
+// 版本号由 CMake 构建时写入：仓库中的源文件此处是模板占位符，编译产物与 Release 包中已是真实版本。
 #define KOOK_BRIDGE_VERSION "@PROJECT_VERSION@"
 
 // 消息类型（KOOK 的 type 字段）。
