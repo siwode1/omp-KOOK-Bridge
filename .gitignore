@@ -1,0 +1,18 @@
+# Build output
+build/
+out/
+
+# Local build logs
+build.log
+configure.log
+
+# Runtime artifacts (generated next to the server executable)
+logs/
+kook-games.json
+kook-images/
+
+# Editor/OS noise
+.vs/
+.vscode/
+*.user
+Thumbs.db
