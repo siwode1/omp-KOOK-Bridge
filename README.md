@@ -1,8 +1,11 @@
 # KOOK Bridge for open.mp / SA-MP
 
 KOOK 原生的游戏服务器桥接插件，让 SA-MP/open.mp 服务器与 KOOK 社区双向互通。
-不是 Discord API 的移植——对象模型、事件、消息格式全部遵循 KOOK 语义。
-架构借鉴 omp-Discord-Bridge（后台网络线程 + 有预算的 tick 分发），协议层全部重写。
+
+本项目基于 [omp-Discord-Bridge](https://github.com/itsneufox/omp-Discord-Bridge) 开发：
+网络架构与基础设施（后台网络线程、有预算的 tick 分发、REST 限流/合批、异步回调机制）
+借鉴自该项目（MIT License，Copyright (c) itsneufox，许可证副本见 `licenses/`），
+协议层、对象模型、事件系统则按 KOOK 自己的语义全部重写——不是 Discord API 的移植。
 
 ## 功能
 
@@ -177,3 +180,12 @@ src/
   samp-main.cpp           SA-MP legacy 插件入口
 kook-bridge.inc           Pawn include（doxygen 中文注释）
 ```
+
+## 致谢
+
+本项目在架构与基础设施层面大量借鉴 [omp-Discord-Bridge](https://github.com/itsneufox/omp-Discord-Bridge)
+（MIT License，Copyright (c) itsneufox）：后台网络线程模型、REST 限流与消息合批、
+异步回调 varargs 透传、日志管线等核心机制均源自该项目的设计与实现，在此致谢。
+其 MIT 许可证副本收录于 `licenses/LICENSE.omp-Discord-Bridge`。
+
+KOOK 协议适配部分参考 [KOOK 官方开发者文档](https://developer.kookapp.cn) 编写。

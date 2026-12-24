@@ -2,6 +2,10 @@
 build/
 out/
 
+# Release packaging artifacts belong on the Releases page, never in the repo
+/*.dll
+/*.zip
+
 # Local build logs
 build.log
 configure.log
