@@ -101,6 +101,52 @@ bool KookCardBuilder::addButton(const std::string& theme, const std::string& tex
 	return true;
 }
 
+bool KookCardBuilder::addTextButton(const std::string& text, bool kmarkdown,
+	const std::string& btnTheme, const std::string& btnText, const std::string& value, bool link)
+{
+	if (!roomForModule()) return false;
+	if (!checkText(text, kmarkdown)) return false;
+	if (btnText.empty()) return fail("button text is empty");
+	if (!link && value.empty()) return fail("return-val button needs a value");
+	closeOpen();
+	// Docs: a button accessory can never sit on the left, so mode is fixed.
+	modulesJson_.push_back({
+		{ "type", "section" },
+		{ "mode", "right" },
+		{ "text", { { "type", kmarkdown ? "kmarkdown" : "plain-text" }, { "content", text } } },
+		{ "accessory", {
+			{ "type", "button" },
+			{ "theme", btnTheme.empty() ? "primary" : btnTheme },
+			{ "value", value },
+			{ "click", link ? "link" : "return-val" },
+			{ "text", { { "type", "plain-text" }, { "content", btnText } } }
+		} }
+	});
+	++modules_;
+	return true;
+}
+
+bool KookCardBuilder::addTextImage(const std::string& text, bool kmarkdown,
+	const std::string& src, bool circle, bool left)
+{
+	if (!roomForModule()) return false;
+	if (!checkText(text, kmarkdown)) return false;
+	if (src.empty()) return fail("image src is empty");
+	closeOpen();
+	modulesJson_.push_back({
+		{ "type", "section" },
+		{ "mode", left ? "left" : "right" },
+		{ "text", { { "type", kmarkdown ? "kmarkdown" : "plain-text" }, { "content", text } } },
+		{ "accessory", {
+			{ "type", "image" },
+			{ "src", src },
+			{ "circle", circle }
+		} }
+	});
+	++modules_;
+	return true;
+}
+
 bool KookCardBuilder::addContextText(const std::string& text, bool kmarkdown)
 {
 	if (!checkText(text, kmarkdown)) return false;
@@ -223,10 +269,11 @@ bool KookCardBuilder::addDivider()
 
 std::string KookCardBuilder::build() const
 {
+	buildError_.clear();
 	if (!error_.empty()) return std::string();
 	if (modulesJson_.empty())
 	{
-		error_ = "card has no modules";
+		buildError_ = "card has no modules";
 		return std::string();
 	}
 	// A fields block with no fields produces an invalid paragraph.
@@ -238,7 +285,7 @@ std::string KookCardBuilder::build() const
 		const auto fields = text->find("fields");
 		if (fields == text->end() || fields->empty())
 		{
-			error_ = "fields block has no fields";
+			buildError_ = "fields block has no fields";
 			return std::string();
 		}
 	}

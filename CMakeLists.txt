@@ -1,6 +1,8 @@
 cmake_minimum_required(VERSION 3.19)
 option(KOOK_BRIDGE_BUILD_32BIT "Build the 32-bit plugin used by 32-bit SA-MP servers" OFF)
-set(KOOK_BRIDGE_VERSION "1.0.0" CACHE STRING "KOOK Bridge release version")
+# Plain variable, not a cache entry: a cached copy would survive edits to
+# this line and silently ship stale version numbers on every later bump.
+set(KOOK_BRIDGE_VERSION "1.1.0")
 
 if(NOT KOOK_BRIDGE_VERSION MATCHES "^[0-9]+\\.[0-9]+\\.[0-9]+$")
 	message(FATAL_ERROR "KOOK_BRIDGE_VERSION must use MAJOR.MINOR.PATCH format (got '${KOOK_BRIDGE_VERSION}')")
@@ -169,16 +171,22 @@ configure_file(
 	@ONLY
 )
 
-if(BUILD_TESTING AND EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/tests/gateway-session-tests.cpp")
-	add_executable(kook-gateway-session-tests tests/gateway-session-tests.cpp src/kook-gateway-session.cpp)
-	target_include_directories(kook-gateway-session-tests PRIVATE src third_party)
-	add_test(NAME kook-gateway-session COMMAND kook-gateway-session-tests)
+if(BUILD_TESTING)
+	if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/tests/gateway-session-tests.cpp")
+		add_executable(kook-gateway-session-tests tests/gateway-session-tests.cpp src/kook-gateway-session.cpp)
+		target_include_directories(kook-gateway-session-tests PRIVATE src third_party)
+		add_test(NAME kook-gateway-session COMMAND kook-gateway-session-tests)
+	endif()
 
-	add_executable(kook-event-parser-tests tests/event-parser-tests.cpp src/kook-event-parser.cpp)
-	target_include_directories(kook-event-parser-tests PRIVATE src third_party)
-	add_test(NAME kook-event-parser COMMAND kook-event-parser-tests)
+	if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/tests/event-parser-tests.cpp")
+		add_executable(kook-event-parser-tests tests/event-parser-tests.cpp src/kook-event-parser.cpp)
+		target_include_directories(kook-event-parser-tests PRIVATE src third_party)
+		add_test(NAME kook-event-parser COMMAND kook-event-parser-tests)
+	endif()
 
-	add_executable(kook-card-builder-tests tests/card-builder-tests.cpp src/kook-card-builder.cpp)
-	target_include_directories(kook-card-builder-tests PRIVATE src third_party)
-	add_test(NAME kook-card-builder COMMAND kook-card-builder-tests)
+	if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/tests/card-builder-tests.cpp")
+		add_executable(kook-card-builder-tests tests/card-builder-tests.cpp src/kook-card-builder.cpp)
+		target_include_directories(kook-card-builder-tests PRIVATE src third_party)
+		add_test(NAME kook-card-builder COMMAND kook-card-builder-tests)
+	endif()
 endif()

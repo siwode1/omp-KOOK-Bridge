@@ -1239,6 +1239,18 @@ cell AMX_NATIVE_CALL n_CardSetTheme(AMX* amx, cell* params)
 	return 1;
 }
 
+cell AMX_NATIVE_CALL n_CardSetSize(AMX* amx, cell* params)
+{
+	if (KookCardBuilder* b = builderAt(params[1])) b->setSize(readString(amx, params[2]));
+	return 1;
+}
+
+cell AMX_NATIVE_CALL n_CardSetColor(AMX* amx, cell* params)
+{
+	if (KookCardBuilder* b = builderAt(params[1])) b->setColor(readString(amx, params[2]));
+	return 1;
+}
+
 cell AMX_NATIVE_CALL n_CardAddHeader(AMX* amx, cell* params)
 {
 	KookCardBuilder* b = builderAt(params[1]);
@@ -1262,6 +1274,22 @@ cell AMX_NATIVE_CALL n_CardAddButton(AMX* amx, cell* params)
 	KookCardBuilder* b = builderAt(params[1]);
 	if (!b) return 0;
 	return b->addButton(readString(amx, params[2]), readString(amx, params[3]), readString(amx, params[4]), params[5] != 0) ? 1 : 0;
+}
+
+cell AMX_NATIVE_CALL n_CardAddTextButton(AMX* amx, cell* params)
+{
+	KookCardBuilder* b = builderAt(params[1]);
+	if (!b) return 0;
+	return b->addTextButton(readString(amx, params[2], 5000), params[3] != 0,
+		readString(amx, params[4]), readString(amx, params[5]), readString(amx, params[6]), params[7] != 0) ? 1 : 0;
+}
+
+cell AMX_NATIVE_CALL n_CardAddTextImage(AMX* amx, cell* params)
+{
+	KookCardBuilder* b = builderAt(params[1]);
+	if (!b) return 0;
+	return b->addTextImage(readString(amx, params[2], 5000), params[3] != 0,
+		readString(amx, params[4]), params[5] != 0, params[6] != 0) ? 1 : 0;
 }
 
 cell AMX_NATIVE_CALL n_CardAddDivider(AMX*, cell* params)
@@ -1459,10 +1487,14 @@ const AMX_NATIVE_INFO NATIVES[] = {
 	{ "KBR_CreateCardBuilder", guarded<n_CreateCardBuilder> },
 	{ "KBR_DestroyCardBuilder", guarded<n_DestroyCardBuilder> },
 	{ "KBR_CardSetTheme", guarded<n_CardSetTheme> },
+	{ "KBR_CardSetSize", guarded<n_CardSetSize> },
+	{ "KBR_CardSetColor", guarded<n_CardSetColor> },
 	{ "KBR_CardAddHeader", guarded<n_CardAddHeader> },
 	{ "KBR_CardAddText", guarded<n_CardAddText> },
 	{ "KBR_CardAddImage", guarded<n_CardAddImage> },
 	{ "KBR_CardAddButton", guarded<n_CardAddButton> },
+	{ "KBR_CardAddTextButton", guarded<n_CardAddTextButton> },
+	{ "KBR_CardAddTextImage", guarded<n_CardAddTextImage> },
 	{ "KBR_CardAddDivider", guarded<n_CardAddDivider> },
 	{ "KBR_CardAddContextText", guarded<n_CardAddContextText> },
 	{ "KBR_CardAddContextImage", guarded<n_CardAddContextImage> },

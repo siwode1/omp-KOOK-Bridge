@@ -4,11 +4,12 @@
 	你将学到：
 	  - 用卡片按钮做交互（比文本指令体验更好）；
 	  - KBR_OnButtonClick 回调的用法；
-	  - value 参数如何携带业务数据。
+	  - value 参数如何携带业务数据；
+	  - 两种投票布局：独立按钮行 vs 文字右侧附着按钮（官方投票卡经典布局）。
 
 	原理：按钮的 value 是任意字符串，用户点击后原样回传。
 	把业务数据编码进 value（比如 "vote:lol"），回调里拆开解析。
-	按钮 must 是回调型（link=false），点击才会触发事件。
+	按钮必须是回调型（link=false），点击才会触发事件。
 */
 
 #include <open.mp>
@@ -31,6 +32,35 @@ CMD:startvote(playerid, params[])
 	KBR_CardAddButton(builder, "primary", "英雄联盟", "vote:0");
 	KBR_CardAddButton(builder, "primary", "Warframe", "vote:1");
 	KBR_CardAddButton(builder, "primary", "CSGO", "vote:2");
+
+	new KookChannel:channel = KBR_FindChannelByID(GENERAL_CHANNEL);
+	KBR_SendChannelCardBuilder(channel, builder);
+	return 1;
+}
+
+// 官方投票卡经典布局：每个选项一段文字，右侧附着 "+1" 按钮，
+// 下面跟一行备注小字显示票数——比独立按钮行更紧凑好看。
+CMD:startvote2(playerid, params[])
+{
+	g_Votes[0] = g_Votes[1] = g_Votes[2] = 0;
+
+	new KookCardBuilder:builder = KBR_CreateCardBuilder();
+	KBR_CardSetTheme(builder, "warning");
+	KBR_CardAddHeader(builder, "今晚开黑玩什么？");
+	KBR_CardAddDivider(builder);
+
+	new desc[128], val[16];
+	for (new i = 0; i < 3; i++)
+	{
+		// 文本段 + 右侧按钮：value 编码和上面独立按钮版完全一致，
+		// 回调处理逻辑两种布局通用。
+		format(desc, sizeof desc, "**%s**", g_Options[i]);
+		format(val, sizeof val, "vote:%d", i);
+		KBR_CardAddTextButton(builder, desc, true, "primary", "+1", val);
+
+		format(desc, sizeof desc, "当前 %d 票", g_Votes[i]);
+		KBR_CardAddContextText(builder, desc, true);
+	}
 
 	new KookChannel:channel = KBR_FindChannelByID(GENERAL_CHANNEL);
 	KBR_SendChannelCardBuilder(channel, builder);

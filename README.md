@@ -18,9 +18,11 @@ KOOK 原生的游戏服务器桥接插件，让 SA-MP/open.mp 服务器与 KOOK 
 
 **卡片**
 - 代码构建器覆盖 9/10 种模块：标题/正文/多栏字段/按钮（自动 4 个一行）/备注图文/图片组/通栏大图/倒计时/邀请/分割线，主题色自定义
+- 附件文本段：文字右侧附着按钮（投票卡经典布局）或侧附小图（图文混排）
 - 多栏字段（paragraph）是 Discord embed field 的等价物，适合键值对网格排版
 - 按钮点击事件（`KBR_OnButtonClick`），可做点歌、投票、验证等交互
 - 也支持直接发送卡片编辑器导出的原始 JSON
+- 附 `tools/card2pawn.html` 转换器：粘贴官方卡片编辑器的 JSON，自动生成构建器代码（双击即用，无需装环境）
 - 图片/文件上传：固定 `kook-images/` 目录沙箱，`KBR_UploadAsset` 拿 URL 嵌卡片，`KBR_SendChannelImage`/`KBR_SendDirectImage` 上传+发图一条龙，全局事件 `KBR_OnImageUploaded`
 
 **服务器与频道**

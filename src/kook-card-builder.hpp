@@ -24,6 +24,11 @@ public:
 	bool addText(const std::string& text, bool kmarkdown);    // plain 2000 / kmd 5000 chars
 	bool addImage(const std::string& src);                    // container module, uncropped full-width
 	bool addButton(const std::string& theme, const std::string& text, const std::string& value, bool link);
+	// Section with accessory, the voting-card layout: text with a button
+	// attached on the right, or an image on either side.  Docs: a button
+	// accessory can never sit on the left.
+	bool addTextButton(const std::string& text, bool kmarkdown, const std::string& btnTheme, const std::string& btnText, const std::string& value, bool link);
+	bool addTextImage(const std::string& text, bool kmarkdown, const std::string& src, bool circle, bool left);
 	bool addDivider();
 
 	// Context module (footnote line): consecutive text/image calls pack into
@@ -46,9 +51,13 @@ public:
 	bool addField(const std::string& text, bool kmarkdown);
 
 	// Serialized card array, ready for message content with type 10.
-	// Empty when validation failed; check lastError().
+	// Empty when validation failed; check lastError().  Content errors
+	// (bad arguments, capacity overflow) are sticky - the script ignored a
+	// failure return and the card would be incomplete.  Build-time state
+	// checks (no modules yet, unfinished fields block) are recomputed on
+	// every call instead: they describe the present, not a mistake.
 	std::string build() const;
-	const std::string& lastError() const { return error_; }
+	const std::string& lastError() const { return error_.empty() ? buildError_ : error_; }
 	int moduleCount() const { return modules_; }
 
 	static constexpr int MAX_MODULES = 50;
@@ -64,6 +73,7 @@ private:
 	std::string color_;
 	std::string size_ = "lg";
 	mutable std::string error_;
+	mutable std::string buildError_; // non-sticky outcome of the latest build()
 	int modules_ = 0;
 
 	KOOKJson modulesJson_ = KOOKJson::array();

@@ -1383,6 +1383,22 @@ native KBR_DestroyCardBuilder(KookCardBuilder:builder);
 native KBR_CardSetTheme(KookCardBuilder:builder, const theme[]);
 
 /**
+ * @brief      设置卡片尺寸。
+ *
+ * @param      builder  构建器句柄
+ * @param      size     "lg"（默认，宽卡）或 "sm"（窄卡）
+ */
+native KBR_CardSetSize(KookCardBuilder:builder, const size[]);
+
+/**
+ * @brief      设置卡片边框自定义颜色，设置后覆盖主题色。
+ *
+ * @param      builder  构建器句柄
+ * @param      hex      "#rrggbb" 格式，如 "#ff6600"
+ */
+native KBR_CardSetColor(KookCardBuilder:builder, const hex[]);
+
+/**
  * @brief      添加标题模块。
  *
  * @param      builder  构建器句柄
@@ -1417,6 +1433,36 @@ native KBR_CardAddImage(KookCardBuilder:builder, const src[]);
  * @param      link     true 为链接按钮（点击跳转，不触发回调），false 为回调按钮
  */
 native KBR_CardAddButton(KookCardBuilder:builder, const theme[], const text[], const value[], bool:link = false);
+
+/**
+ * @brief      添加带右侧按钮的文本模块（投票卡经典布局：左边文字右边按钮）。
+ *
+ * 与 KBR_CardAddButton 的区别：那个是独立按钮行，这个按钮附着在文本段右侧。
+ * KOOK 规定按钮附件只能在右侧。
+ *
+ * 例：KBR_CardAddTextButton(card, "**英雄联盟**\n艾欧尼亚", true, "primary", "+1", "vote_lol", false);
+ *
+ * @param      builder    构建器句柄
+ * @param      text       文本内容
+ * @param      kmarkdown  true 则文本按 KMarkdown 解析
+ * @param      btnTheme   按钮主题：primary / success / danger / warning / info
+ * @param      btnText    按钮文字
+ * @param      value      点击回传值；link=true 时为跳转 URL
+ * @param      link       true 为链接按钮，false 为回调按钮（触发 KBR_OnButtonClick）
+ */
+native KBR_CardAddTextButton(KookCardBuilder:builder, const text[], bool:kmarkdown, const btnTheme[], const btnText[], const value[], bool:link = false);
+
+/**
+ * @brief      添加带侧附图片的文本模块（图文混排：文字旁边一张小图）。
+ *
+ * @param      builder    构建器句柄
+ * @param      text       文本内容
+ * @param      kmarkdown  true 则文本按 KMarkdown 解析
+ * @param      src        图片 URL
+ * @param      circle     true 圆形裁剪，false 方形
+ * @param      left       true 图片在文字左侧，false 在右侧
+ */
+native KBR_CardAddTextImage(KookCardBuilder:builder, const text[], bool:kmarkdown, const src[], bool:circle = true, bool:left = false);
 
 /**
  * @brief      添加分割线模块。

@@ -15,6 +15,17 @@ cd E:\omp-kook-bridge\omp-KOOK-Bridge; cmake --build --preset windows-x86 *> bui
 
 产物：`build\windows-x86\Release\kook-bridge.dll` + `build\windows-x86\pawno\include\kook-bridge.inc`
 
+## 测试
+
+```powershell
+cd E:\omp-kook-bridge\omp-KOOK-Bridge\build\windows-x86; ctest -C Release --output-on-failure
+```
+
+测试在 `tests/` 下，CMake 按文件存在性逐个启用（无测试框架，纯 CHECK 宏 + main 返回值）。
+注意：测试文件必须保存为**无 BOM 的 UTF-8**（有 BOM 会让 MSVC 把中文字面量转成 GBK，破坏 JSON 里的 UTF-8 假设）；不要用 PowerShell 的 `Get-Content/Set-Content` 往返改写含中文的源文件，会损坏编码。
+
+版本号在 CMakeLists.txt 顶部 `KOOK_BRIDGE_VERSION`（普通变量，不要用 CACHE——缓存会让版本号修改静默失效）。新增 native = minor bump。
+
 ## 写 Pawn 代码的约定
 
 - 自定义回调（字符串传给 native 的完成回调）**必须写 forward 声明**，否则 pawn 报 warning 235。`KBR_` 开头的回调 inc 里已有 forward，不用重复。
