@@ -232,6 +232,10 @@ function doConvert() {
 function convertSection(m, where, invisible, emit, warn) {
 	const t = m.text || {};
 
+	// 编辑器有时给无附件的 section 也导出空对象 "accessory":{}——那不是附件，视为不存在
+	let acc = m.accessory;
+	if (acc && typeof acc === 'object' && !acc.type && Object.keys(acc).length === 0) acc = null;
+
 	// 多栏字段（paragraph）
 	if (t.type === 'paragraph') {
 		const cols = t.cols || 3;
@@ -239,7 +243,6 @@ function convertSection(m, where, invisible, emit, warn) {
 		(t.fields || []).forEach(function (f) {
 			emit('KBR_CardAddField(card, ' + q(f.content || '') + ', ' + b(f.type !== 'plain-text') + ')');
 		});
-		const acc = m.accessory;
 		if (!acc) return;
 		if (invisible) warn(where + '：invisible 主题下 KOOK 不允许带附件的文本段，这张卡发送时可能被拒绝。');
 		if (acc.type === 'button') {
@@ -250,14 +253,13 @@ function convertSection(m, where, invisible, emit, warn) {
 		} else if (acc.type === 'image') {
 			emit('KBR_CardFieldsAttachImage(card, ' + q(acc.src || '') + ', ' + b(acc.circle === true) + ', ' + b(m.mode === 'left') + ')');
 		} else {
-			warn(where + '：附件类型 ' + acc.type + ' 不支持，已丢失。');
+			warn(where + '：附件类型无法识别，已丢失。实际内容：' + JSON.stringify(acc).substring(0, 100));
 		}
 		return;
 	}
 
 	const content = t.content || '';
 	const kmd = t.type === 'kmarkdown';
-	const acc = m.accessory;
 
 	if (!acc) {
 		emit('KBR_CardAddText(card, ' + q(content) + ', ' + b(kmd) + ')');
@@ -283,7 +285,7 @@ function convertSection(m, where, invisible, emit, warn) {
 		return;
 	}
 
-	warn(where + '：附件类型 ' + acc.type + ' 不支持，退化为纯文本。');
+	warn(where + '：附件类型无法识别，退化为纯文本。实际内容：' + JSON.stringify(acc).substring(0, 100));
 	emit('KBR_CardAddText(card, ' + q(content) + ', ' + b(kmd) + ')');
 }
 
