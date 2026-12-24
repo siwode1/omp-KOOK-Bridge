@@ -84,12 +84,14 @@ struct Transport
 		buffer.consume(buffer.size());
 	}
 
-	http::response<http::string_body> exchange(http::request<http::string_body>& request)
+	// One round trip on the current connection (reused or freshly dialed).
+	// Returns the transport error code, success when empty.  timedOut is set
+	// when the hard deadline fired rather than a socket error.
+	beast::error_code attempt(http::request<http::string_body>& request,
+		http::response<http::string_body>& response, bool& timedOut)
 	{
-		// Align with typical server-side keep-alive timeouts (~60s): real traffic
-	// is sparse and bursty, so a shorter idle close forces a full TCP+TLS
-	// handshake onto almost every isolated request.
-	if (stream && KookHttp::Clock::now() - lastUsed > std::chrono::seconds(60)) close();
+		// Captured before creation: an existing stream means the connection
+		// is already dialed and the write can start immediately.
 		const bool connected = static_cast<bool>(stream);
 		if (!stream)
 		{
@@ -99,8 +101,7 @@ struct Transport
 		}
 		io.restart();
 		beast::error_code failure;
-		bool timedOut = false;
-		http::response<http::string_body> response;
+		timedOut = false;
 		auto finish = [&](beast::error_code error)
 		{
 			failure = error;
@@ -138,6 +139,33 @@ struct Transport
 			});
 		});
 		io.run();
+		return failure;
+	}
+
+	http::response<http::string_body> exchange(http::request<http::string_body>& request)
+	{
+		// Align with typical server-side keep-alive timeouts (~60s): real traffic
+		// is sparse and bursty, so a shorter idle close forces a full TCP+TLS
+		// handshake onto almost every isolated request.
+		if (stream && KookHttp::Clock::now() - lastUsed > std::chrono::seconds(60)) close();
+		// Remember whether this attempt rides a reused connection: silent
+		// middlebox drops leave no trace locally, so a failure there most
+		// likely means the connection was already dead and the request never
+		// reached KOOK - safe to retry once on a fresh connection, the same
+		// trade-off curl and browsers make.  A failure on a fresh connection
+		// or a hard timeout is propagated as-is.
+		const bool reused = static_cast<bool>(stream);
+
+		http::response<http::string_body> response;
+		bool timedOut = false;
+		beast::error_code failure = attempt(request, response, timedOut);
+		if ((failure || timedOut) && reused && !timedOut)
+		{
+			close();
+			response = http::response<http::string_body>();
+			timedOut = false;
+			failure = attempt(request, response, timedOut);
+		}
 		if (timedOut || failure)
 		{
 			close();
