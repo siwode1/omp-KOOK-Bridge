@@ -258,6 +258,44 @@ bool KookCardBuilder::addField(const std::string& text, bool kmarkdown)
 	return true;
 }
 
+bool KookCardBuilder::attachFieldsButton(const std::string& theme, const std::string& text, const std::string& value, bool link)
+{
+	if (open_ != OpenModule::Fields)
+		return fail("no open fields block, call beginFields first");
+	if (text.empty()) return fail("button text is empty");
+	if (!link && value.empty()) return fail("return-val button needs a value");
+	KOOKJson& section = modulesJson_[openIndex_];
+	if (section.find("accessory") != section.end())
+		return fail("section already has an accessory");
+	// Docs: a button accessory can never sit on the left, so mode is fixed.
+	section["mode"] = "right";
+	section["accessory"] = {
+		{ "type", "button" },
+		{ "theme", theme.empty() ? "primary" : theme },
+		{ "value", value },
+		{ "click", link ? "link" : "return-val" },
+		{ "text", { { "type", "plain-text" }, { "content", text } } }
+	};
+	return true;
+}
+
+bool KookCardBuilder::attachFieldsImage(const std::string& src, bool circle, bool left)
+{
+	if (open_ != OpenModule::Fields)
+		return fail("no open fields block, call beginFields first");
+	if (src.empty()) return fail("image src is empty");
+	KOOKJson& section = modulesJson_[openIndex_];
+	if (section.find("accessory") != section.end())
+		return fail("section already has an accessory");
+	section["mode"] = left ? "left" : "right";
+	section["accessory"] = {
+		{ "type", "image" },
+		{ "src", src },
+		{ "circle", circle }
+	};
+	return true;
+}
+
 bool KookCardBuilder::addDivider()
 {
 	if (!roomForModule()) return false;

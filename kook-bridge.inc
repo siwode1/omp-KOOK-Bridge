@@ -1540,6 +1540,36 @@ native KBR_CardBeginFields(KookCardBuilder:builder, cols = 3);
 native KBR_CardAddField(KookCardBuilder:builder, const text[], bool:kmarkdown = true);
 
 /**
+ * @brief      给当前打开的字段区块装一个右侧按钮附件（多栏数据 + 旁边一个操作按钮的布局）。
+ *             必须在 KBR_CardBeginFields 之后、区块关闭之前调用；每个区块最多装一个附件。
+ *             KOOK 规定按钮附件只能在右侧。
+ *
+ * 例：服务器状态卡——三栏字段显示在线人数/地图/延迟，右侧"加入游戏"按钮。
+ *
+ * @param      builder  构建器句柄
+ * @param      theme    按钮主题：primary / success / danger / warning / info
+ * @param      text     按钮文字
+ * @param      value    点击回传值；link=true 时为跳转 URL
+ * @param      link     true 为链接按钮，false 为回调按钮（触发 KBR_OnButtonClick）
+ *
+ * @return     1 成功，0 失败（没有打开的字段区块、已有附件或参数不合法）
+ */
+native KBR_CardFieldsAttachButton(KookCardBuilder:builder, const theme[], const text[], const value[], bool:link = false);
+
+/**
+ * @brief      给当前打开的字段区块装一个侧附图片附件。
+ *             必须在 KBR_CardBeginFields 之后、区块关闭之前调用；每个区块最多装一个附件。
+ *
+ * @param      builder  构建器句柄
+ * @param      src      图片 URL
+ * @param      circle   true 圆形裁剪，false 方形
+ * @param      left     true 图片在左侧，false 在右侧
+ *
+ * @return     1 成功，0 失败（没有打开的字段区块、已有附件或 src 为空）
+ */
+native KBR_CardFieldsAttachImage(KookCardBuilder:builder, const src[], bool:circle = true, bool:left = false);
+
+/**
  * @brief      生成卡片 JSON 字符串。
  *
  * @param      builder  构建器句柄

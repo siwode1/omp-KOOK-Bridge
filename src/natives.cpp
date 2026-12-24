@@ -1344,6 +1344,20 @@ cell AMX_NATIVE_CALL n_CardAddField(AMX* amx, cell* params)
 	return b && b->addField(readString(amx, params[2], 5000), params[3] != 0) ? 1 : 0;
 }
 
+cell AMX_NATIVE_CALL n_CardFieldsAttachButton(AMX* amx, cell* params)
+{
+	KookCardBuilder* b = builderAt(params[1]);
+	if (!b) return 0;
+	return b->attachFieldsButton(readString(amx, params[2]), readString(amx, params[3]), readString(amx, params[4]), params[5] != 0) ? 1 : 0;
+}
+
+cell AMX_NATIVE_CALL n_CardFieldsAttachImage(AMX* amx, cell* params)
+{
+	KookCardBuilder* b = builderAt(params[1]);
+	if (!b) return 0;
+	return b->attachFieldsImage(readString(amx, params[2]), params[3] != 0, params[4] != 0) ? 1 : 0;
+}
+
 cell AMX_NATIVE_CALL n_CardBuild(AMX* amx, cell* params)
 {
 	KookCardBuilder* b = builderAt(params[1]);
@@ -1503,6 +1517,8 @@ const AMX_NATIVE_INFO NATIVES[] = {
 	{ "KBR_CardAddInvite", guarded<n_CardAddInvite> },
 	{ "KBR_CardBeginFields", guarded<n_CardBeginFields> },
 	{ "KBR_CardAddField", guarded<n_CardAddField> },
+	{ "KBR_CardFieldsAttachButton", guarded<n_CardFieldsAttachButton> },
+	{ "KBR_CardFieldsAttachImage", guarded<n_CardFieldsAttachImage> },
 	{ "KBR_CardBuild", guarded<n_CardBuild> },
 	{ "KBR_SendChannelCardBuilder", guarded<n_SendChannelCardBuilder> },
 	{ nullptr, nullptr }

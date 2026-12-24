@@ -234,12 +234,24 @@ function convertSection(m, where, invisible, emit, warn) {
 
 	// 多栏字段（paragraph）
 	if (t.type === 'paragraph') {
-		if (m.accessory) { warn(where + '：多栏字段带附件的布局构建器不支持，附件已丢失'); }
 		const cols = t.cols || 3;
 		emit('KBR_CardBeginFields(card, ' + cols + ')');
 		(t.fields || []).forEach(function (f) {
 			emit('KBR_CardAddField(card, ' + q(f.content || '') + ', ' + b(f.type !== 'plain-text') + ')');
 		});
+		const acc = m.accessory;
+		if (!acc) return;
+		if (invisible) warn(where + '：invisible 主题下 KOOK 不允许带附件的文本段，这张卡发送时可能被拒绝。');
+		if (acc.type === 'button') {
+			const btnText = acc.text && acc.text.content ? acc.text.content : '';
+			const isLink = acc.click === 'link';
+			if (!acc.click) warn(where + '：原按钮 click 为空（点击无反应的死按钮），构建器只能做链接/回调按钮，已按回调按钮处理。');
+			emit('KBR_CardFieldsAttachButton(card, ' + q(acc.theme || 'primary') + ', ' + q(btnText) + ', ' + q(acc.value || '') + ', ' + b(isLink) + ')');
+		} else if (acc.type === 'image') {
+			emit('KBR_CardFieldsAttachImage(card, ' + q(acc.src || '') + ', ' + b(acc.circle === true) + ', ' + b(m.mode === 'left') + ')');
+		} else {
+			warn(where + '：附件类型 ' + acc.type + ' 不支持，已丢失。');
+		}
 		return;
 	}
 

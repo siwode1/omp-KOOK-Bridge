@@ -281,6 +281,67 @@ static void testFields()
 	CHECK(!b5.build().empty());
 }
 
+static void testFieldsAccessory()
+{
+	// Button attached to an open fields block.
+	KookCardBuilder b;
+	CHECK(b.beginFields(3));
+	CHECK(b.addField("**在线**", true));
+	CHECK(b.attachFieldsButton("primary", "加入游戏", "join", false));
+	CHECK(b.addField("42", false)); // fields can still be appended afterwards
+	const KOOKJson sec = built(b)[0]["modules"][0];
+	CHECK(sec.value("mode", "") == "right"); // buttons can never sit left
+	CHECK(sec["text"]["fields"].size() == 2);
+	const KOOKJson acc = sec["accessory"];
+	CHECK(acc.value("type", "") == "button");
+	CHECK(acc.value("theme", "") == "primary");
+	CHECK(acc.value("value", "") == "join");
+	CHECK(acc.value("click", "") == "return-val");
+	CHECK(acc["text"].value("content", "") == "加入游戏");
+
+	// Image accessory, left placement.
+	KookCardBuilder b2;
+	CHECK(b2.beginFields(2));
+	CHECK(b2.addField("一栏", false)); // an empty fields block is invalid even with an accessory
+	CHECK(b2.attachFieldsImage("https://img/icon.png", false, true));
+	const KOOKJson sec2 = built(b2)[0]["modules"][0];
+	CHECK(sec2.value("mode", "") == "left");
+	CHECK(sec2["accessory"].value("type", "") == "image");
+	CHECK(sec2["accessory"].value("circle", true) == false);
+
+	// No open fields block.
+	KookCardBuilder b3;
+	CHECK(!b3.attachFieldsButton("", "b", "v", false));
+	CHECK(!b3.attachFieldsImage("src", true, false));
+	// A plain text section does not count as an open fields block either.
+	KookCardBuilder b4;
+	CHECK(b4.addText("x", false));
+	CHECK(!b4.attachFieldsButton("", "b", "v", false));
+
+	// One accessory per section: the second attach is rejected.
+	KookCardBuilder b5;
+	CHECK(b5.beginFields(3));
+	CHECK(b5.attachFieldsButton("", "b", "v", false));
+	CHECK(!b5.attachFieldsButton("", "b2", "v2", false));
+	CHECK(!b5.attachFieldsImage("src", true, false));
+
+	// Validation mirrors the standalone accessory natives.
+	KookCardBuilder b6;
+	CHECK(b6.beginFields(3));
+	CHECK(!b6.attachFieldsButton("", "", "v", false));   // empty button text
+	CHECK(!b6.attachFieldsButton("", "b", "", false));   // return-val needs value
+	CHECK(!b6.attachFieldsImage("", true, false));       // empty src
+
+	// Link variant needs no value semantics and carries click=link.
+	KookCardBuilder b7;
+	CHECK(b7.beginFields(3));
+	CHECK(b7.addField("一栏", false));
+	CHECK(b7.attachFieldsButton("info", "主页", "https://example.com", true));
+	const KOOKJson acc7 = built(b7)[0]["modules"][0]["accessory"];
+	CHECK(acc7.value("click", "") == "link");
+	CHECK(acc7.value("theme", "") == "info");
+}
+
 static void testMiscModules()
 {
 	// Content errors are sticky by design, so validation probes get their
@@ -345,6 +406,7 @@ int main()
 		TRACE(testContextPacking);
 		TRACE(testImageGroupPacking);
 		TRACE(testFields);
+		TRACE(testFieldsAccessory);
 		TRACE(testMiscModules);
 		TRACE(testModuleLimit);
 	}

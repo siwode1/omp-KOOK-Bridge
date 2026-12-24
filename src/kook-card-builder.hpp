@@ -50,6 +50,14 @@ public:
 	bool beginFields(int cols);
 	bool addField(const std::string& text, bool kmarkdown);
 
+	// Attach an accessory to the currently open fields block.  KOOK allows
+	// accessories on any section including paragraphs; the incremental
+	// beginFields/addField API just has no natural parameter slot for one,
+	// so it is attached explicitly while the block is open.  Button
+	// accessories can never sit on the left (docs), images may.
+	bool attachFieldsButton(const std::string& theme, const std::string& text, const std::string& value, bool link);
+	bool attachFieldsImage(const std::string& src, bool circle, bool left);
+
 	// Serialized card array, ready for message content with type 10.
 	// Empty when validation failed; check lastError().  Content errors
 	// (bad arguments, capacity overflow) are sticky - the script ignored a
