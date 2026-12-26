@@ -1,0 +1,143 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - 'v*'
+
+permissions:
+  contents: write
+
+jobs:
+  windows:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - preset: windows-x86
+            arch: x86
+            triplet: x86-windows-static
+          - preset: windows-x64
+            arch: x64
+            triplet: x64-windows-static
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+
+      - name: Setup vcpkg
+        shell: pwsh
+        run: |
+          $vcpkg = "$env:GITHUB_WORKSPACE\vcpkg"
+          git clone --depth 1 https://github.com/microsoft/vcpkg $vcpkg
+          & "$vcpkg\bootstrap-vcpkg.bat" -disableMetrics
+          & "$vcpkg\vcpkg.exe" install 'openssl' 'boost-asio[ssl]' 'boost-beast' 'boost-system' --triplet ${{ matrix.triplet }}
+
+      - name: Configure
+        shell: pwsh
+        run: |
+          $env:VCPKG_ROOT = "$env:GITHUB_WORKSPACE\vcpkg"
+          $env:CMAKE_PREFIX_PATH = "$env:GITHUB_WORKSPACE\samp-sdk;$env:CMAKE_PREFIX_PATH"
+          cmake --preset ${{ matrix.preset }}
+
+      - name: Build
+        run: cmake --build --preset ${{ matrix.preset }}
+
+      - name: Test
+        shell: pwsh
+        run: |
+          Set-Location "build/${{ matrix.preset }}"
+          ctest -C Release --output-on-failure
+
+      - name: Package
+        shell: pwsh
+        env:
+          VERSION: ${{ github.ref_name }}
+        run: .\.github\scripts\package-windows.ps1 -Preset ${{ matrix.preset }} -Arch ${{ matrix.arch }} -Version $env:VERSION
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: kook-bridge-windows-${{ matrix.arch }}
+          path: artifacts/kook-bridge-windows-${{ matrix.arch }}-*.zip
+          if-no-files-found: error
+
+  linux:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: linux-x64-dynssl
+            bits: 64
+            static_deps: OFF
+            build_32bit: OFF
+          - name: linux-x64-static
+            bits: 64
+            static_deps: ON
+            build_32bit: OFF
+          - name: linux-x86-dynssl
+            bits: 86
+            static_deps: OFF
+            build_32bit: ON
+          - name: linux-x86-static
+            bits: 86
+            static_deps: ON
+            build_32bit: ON
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+
+      - name: Install dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends build-essential cmake pkg-config libssl-dev zlib1g-dev libboost-dev libboost-system-dev
+          if [ "${{ matrix.bits }}" = "86" ]; then
+            sudo dpkg --add-architecture i386
+            sudo apt-get update
+            sudo apt-get install -y --no-install-recommends gcc-multilib g++-multilib libssl-dev:i386 zlib1g-dev:i386 libboost-dev:i386 libboost-system-dev:i386
+          fi
+
+      - name: Configure
+        run: |
+          cmake -S . -B "build/${{ matrix.name }}" \
+            -DCMAKE_BUILD_TYPE=Release \
+            -DBUILD_TESTING=ON \
+            -DKOOK_BRIDGE_STATIC_DEPS=${{ matrix.static_deps }} \
+            -DKOOK_BRIDGE_BUILD_32BIT=${{ matrix.build_32bit }} \
+            -DKOOK_BRIDGE_SAMP_SDK_DIR="$GITHUB_WORKSPACE/samp-sdk"
+
+      - name: Build
+        run: cmake --build "build/${{ matrix.name }}" --parallel $(nproc)
+
+      - name: Test
+        run: cd "build/${{ matrix.name }}" && ctest --output-on-failure
+
+      - name: Package
+        env:
+          VERSION: ${{ github.ref_name }}
+        run: bash .github/scripts/package-linux.sh "build/${{ matrix.name }}" "${{ matrix.name }}" "$VERSION"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.name }}
+          path: artifacts/${{ matrix.name }}-*.tar.gz
+          if-no-files-found: error
+
+  release:
+    needs: [windows, linux]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: 'kook-bridge-*'
+          path: release-assets
+          merge-multiple: true
+
+      - uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ github.ref_name }}
+          name: ${{ github.ref_name }}
+          generate_release_notes: true
+          files: release-assets/*
