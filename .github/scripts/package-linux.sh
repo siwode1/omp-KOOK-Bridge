@@ -11,7 +11,7 @@ case "$build_dir" in
   *) build_dir="$repo/$build_dir" ;;
 esac
 
-pkg="$name-$version"
+pkg="kook-bridge-$name-$version"
 stage="$repo/artifacts/stage/$pkg"
 rm -rf "$stage"
 mkdir -p "$stage/components" "$stage/include" "$repo/artifacts"
