@@ -167,6 +167,11 @@ stock SendWithCallback(KookChannel:ch)
 导出 JSON 存为 **ANSI/GBK 编码**的文件放入 scriptfiles，脚本读取后用 `KBR_SendChannelCard` 发送，
 动态内容用占位符替换。注意缓冲区要够大（这类 JSON 经常 4KB+）。
 
+## 工具
+
+- `tools/card2pawn.html`：KOOK 卡片编辑器 JSON → Pawn 构建器代码的离线转换器，双击即可用，无需安装环境。
+- `tools/test-converter.js` / `tools/test-edge-cases.js`：Node.js 测试脚本，会读取 `card2pawn.html` 内的 `<script>` 并 mock DOM 验证转换逻辑；运行 `node tools/test-converter.js` 或 `node tools/test-edge-cases.js`。
+
 ## 项目结构
 
 ```

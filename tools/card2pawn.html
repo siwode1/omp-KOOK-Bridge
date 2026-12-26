@@ -1,0 +1,331 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<title>card2pawn —— KOOK 卡片编辑器 JSON 转 Pawn 构建器代码</title>
+<style>
+	* { box-sizing: border-box; }
+	body {
+		font-family: "Microsoft YaHei", "Segoe UI", sans-serif;
+		max-width: 960px; margin: 20px auto; padding: 0 16px;
+		background: #1e2124; color: #dcddde;
+	}
+	h1 { font-size: 20px; color: #fff; margin-bottom: 4px; }
+	.tip { font-size: 13px; color: #9aa0a6; line-height: 1.7; }
+	.tip code { background: #2c2f33; padding: 1px 5px; border-radius: 3px; color: #87ceeb; }
+	textarea {
+		width: 100%; font-family: Consolas, "Courier New", monospace; font-size: 13px;
+		background: #2c2f33; color: #dcddde; border: 1px solid #40444b; border-radius: 6px;
+		padding: 10px; resize: vertical; tab-size: 4;
+	}
+	textarea:focus { outline: none; border-color: #5865f2; }
+	.row { display: flex; gap: 10px; align-items: center; margin: 12px 0; flex-wrap: wrap; }
+	label { font-size: 13px; color: #9aa0a6; }
+	input[type=text] {
+		background: #2c2f33; color: #dcddde; border: 1px solid #40444b; border-radius: 4px;
+		padding: 6px 10px; font-family: Consolas, monospace; font-size: 13px; width: 200px;
+	}
+	button {
+		background: #5865f2; color: #fff; border: none; border-radius: 4px;
+		padding: 7px 18px; font-size: 14px; cursor: pointer;
+	}
+	button:hover { background: #4752c4; }
+	button.secondary { background: #4f545c; }
+	button.secondary:hover { background: #5d6269; }
+	#warnings {
+		display: none; margin: 12px 0; padding: 10px 14px; border-radius: 6px;
+		background: #3d3205; border: 1px solid #8a7320; color: #f0c674; font-size: 13px; line-height: 1.8;
+	}
+	#warnings ul { margin: 4px 0 0 18px; padding: 0; }
+	#error {
+		display: none; margin: 12px 0; padding: 10px 14px; border-radius: 6px;
+		background: #450f0f; border: 1px solid #a03030; color: #ff8080; font-size: 13px;
+	}
+	h2 { font-size: 14px; color: #9aa0a6; font-weight: normal; margin: 16px 0 6px; }
+</style>
+</head>
+<body>
+
+<h1>card2pawn —— KOOK 卡片编辑器 JSON → Pawn 构建器代码</h1>
+<div class="tip">
+	用法：在 <a href="https://www.kookapp.cn/tools/card-message-editor.html" style="color:#5865f2">KOOK 官方卡片编辑器</a>排好版 →
+	右上角复制 JSON → 粘贴到下面 → 点转换 → 把生成的 stock 函数复制进你的脚本。<br>
+	生成的代码用<b>构建器 API</b> 重建同样的卡片，之后你可以把静态文本改成变量实现动态内容。
+	如果卡片完全静态、永远不变，也可以不用转换——直接用 <code>KBR_SendChannelCard</code> 发原始 JSON 即可。
+</div>
+
+<h2>1. 粘贴卡片编辑器导出的 JSON</h2>
+<textarea id="input" rows="10" placeholder='[{"type":"card","theme":"warning","modules":[...]}]'></textarea>
+
+<div class="row">
+	<label>函数名</label>
+	<input type="text" id="funcName" value="BuildKookCard">
+	<button onclick="doConvert()">转 换</button>
+</div>
+
+<div id="error"></div>
+<div id="warnings"></div>
+
+<h2>2. 生成的 Pawn 代码</h2>
+<textarea id="output" rows="18" readonly placeholder="// 转换结果会出现在这里"></textarea>
+<div class="row">
+	<button class="secondary" onclick="copyOutput()">复制到剪贴板</button>
+	<span id="copyHint" style="font-size:12px;color:#9aa0a6"></span>
+</div>
+
+<script>
+// ---- Pawn 字符串转义：反斜杠必须最先处理 ----
+function pawnEscape(s) {
+	return String(s)
+		.replace(/\\/g, '\\\\')
+		.replace(/"/g, '\\"')
+		.replace(/\r/g, '\\r')
+		.replace(/\n/g, '\\n')
+		.replace(/\t/g, '\\t');
+}
+function q(s) { return '"' + pawnEscape(s) + '"'; }
+function b(v) { return v ? 'true' : 'false'; }
+
+function doConvert() {
+	const errBox = document.getElementById('error');
+	const warnBox = document.getElementById('warnings');
+	errBox.style.display = 'none';
+	warnBox.style.display = 'none';
+	document.getElementById('output').value = '';
+
+	const raw = document.getElementById('input').value.trim();
+	if (!raw) { showError('请先粘贴 JSON'); return; }
+
+	let parsed;
+	try { parsed = JSON.parse(raw); }
+	catch (e) { showError('JSON 解析失败：' + e.message + '\n检查是否完整复制（编辑器导出的是一个数组，以 [ 开头）。'); return; }
+
+	// 编辑器导出的是卡片数组；也容忍直接粘贴单个卡片对象
+	let cards;
+	if (Array.isArray(parsed)) cards = parsed;
+	else if (parsed && parsed.type === 'card') cards = [parsed];
+	else { showError('结构不对：应该是卡片数组（[...]）或单个卡片对象（{"type":"card",...}）。'); return; }
+	if (cards.length === 0) { showError('数组是空的，没有卡片。'); return; }
+
+	const warnings = [];
+	if (cards.length > 1)
+		warnings.push('这条消息包含 ' + cards.length + ' 张卡片。构建器一次只能构建一张卡，这里只转换了第 1 张；' +
+			'多卡消息请改用 KBR_SendChannelCard 直接发送原始 JSON。');
+
+	const card = cards[0];
+	const funcName = (document.getElementById('funcName').value.trim() || 'BuildKookCard').replace(/[^A-Za-z0-9_]/g, '');
+	const lines = [];
+	const emit = s => lines.push('\t' + s + ';');
+	const warn = s => warnings.push(s);
+
+	// ---- 卡片级属性 ----
+	const cardAttrs = [];
+	if (card.theme) cardAttrs.push('KBR_CardSetTheme(card, ' + q(card.theme) + ')');
+	if (card.size === 'sm') cardAttrs.push('KBR_CardSetSize(card, "sm")');
+	if (card.color) cardAttrs.push('KBR_CardSetColor(card, ' + q(card.color) + ')');
+
+	const invisible = card.theme === 'invisible';
+
+	// ---- 模块遍历 ----
+	const modules = Array.isArray(card.modules) ? card.modules : [];
+	if (modules.length === 0) warn('卡片没有任何模块。');
+
+	modules.forEach(function (m, idx) {
+		const where = '模块 ' + (idx + 1) + '（' + (m.type || '?') + '）';
+		switch (m.type) {
+
+		case 'header':
+			emit('KBR_CardAddHeader(card, ' + q(text(m.text)) + ')');
+			break;
+
+		case 'section':
+			convertSection(m, where, invisible, emit, warn);
+			break;
+
+		case 'divider':
+			emit('KBR_CardAddDivider(card)');
+			break;
+
+		case 'action-group':
+			(m.elements || []).forEach(function (el) {
+				if (el.type !== 'button') { warn(where + '：action-group 里出现非按钮元素，已跳过'); return; }
+				emitButton('KBR_CardAddButton', el, where, emit, warn);
+			});
+			break;
+
+		case 'context':
+			(m.elements || []).forEach(function (el) {
+				if (el.type === 'image')
+					emit('KBR_CardAddContextImage(card, ' + q(el.src || '') + ', ' + b(el.circle !== false) + ')');
+				else if (el.type === 'plain-text' || el.type === 'kmarkdown')
+					emit('KBR_CardAddContextText(card, ' + q(el.content || '') + ', ' + b(el.type === 'kmarkdown') + ')');
+				else
+					warn(where + '：备注模块里出现不支持的元素 ' + el.type + '，已跳过');
+			});
+			break;
+
+		case 'image-group':
+			(m.elements || []).forEach(function (el) {
+				if (el.type === 'image') emit('KBR_CardAddImageGroupImage(card, ' + q(el.src || '') + ')');
+				else warn(where + '：图片组里出现非图片元素，已跳过');
+			});
+			break;
+
+		case 'container':
+			(m.elements || []).forEach(function (el) {
+				if (el.type === 'image') emit('KBR_CardAddImage(card, ' + q(el.src || '') + ')');
+				else warn(where + '：容器模块里出现非图片元素，已跳过');
+			});
+			if ((m.elements || []).length > 1)
+				warn(where + '：原卡片是多图容器（图片在同一模块内紧密排列），转换后每张图是独立通栏模块，间距略有差异。');
+			break;
+
+		case 'countdown': {
+			const endSec = Math.round((m.endTime || 0) / 1000);
+			const startSec = m.startTime ? Math.round(m.startTime / 1000) : 0;
+			emit('KBR_CardAddCountdown(card, ' + endSec + ', ' + q(m.mode || 'day') + ', ' + startSec + ')');
+			warn(where + '：倒计时时间是固定死的时间点（' + endSec + '），过期后卡片会一直显示已结束——' +
+				'动态倒计时请改用 gettime() + 偏移秒数。');
+			break;
+		}
+
+		case 'invite':
+			emit('KBR_CardAddInvite(card, ' + q(m.code || '') + ')');
+			break;
+
+		case 'file':
+		case 'audio':
+		case 'video':
+			warn(where + '：' + m.type + ' 模块构建器不支持（KOOK 要求这类内容作为独立消息类型发送），已跳过。');
+			break;
+
+		default:
+			warn(where + '：未知模块类型，已跳过。');
+		}
+	});
+
+	// ---- 拼装输出 ----
+	const out = [];
+	out.push('// 由 card2pawn 生成：KOOK 卡片编辑器 JSON → 构建器代码');
+	out.push('// 用法：new KookCardBuilder:c = ' + funcName + '();');
+	out.push('//       KBR_SendChannelCardBuilder(channel, c);');
+	out.push('//       KBR_DestroyCardBuilder(c);');
+	out.push('stock KookCardBuilder:' + funcName + '()');
+	out.push('{');
+	out.push('\tnew KookCardBuilder:card = KBR_CreateCardBuilder();');
+	cardAttrs.forEach(function (s) { out.push('\t' + s + ';'); });
+	out.push('');
+	lines.forEach(function (l) { out.push(l); });
+	out.push('');
+	out.push('\treturn card;');
+	out.push('}');
+
+	document.getElementById('output').value = out.join('\r\n');
+
+	if (warnings.length > 0) {
+		warnBox.innerHTML = '<b>转换完成，但有 ' + warnings.length + ' 条需要注意：</b><ul><li>' +
+			warnings.map(escapeHtml).join('</li><li>') + '</li></ul>';
+		warnBox.style.display = 'block';
+	}
+}
+
+function convertSection(m, where, invisible, emit, warn) {
+	const t = m.text || {};
+
+	// 编辑器有时给无附件的 section 也导出空对象 "accessory":{}——那不是附件，视为不存在
+	let acc = m.accessory;
+	if (acc && typeof acc === 'object' && !acc.type && Object.keys(acc).length === 0) acc = null;
+
+	// 多栏字段（paragraph）
+	if (t.type === 'paragraph') {
+		const cols = t.cols || 3;
+		emit('KBR_CardBeginFields(card, ' + cols + ')');
+		(t.fields || []).forEach(function (f) {
+			emit('KBR_CardAddField(card, ' + q(f.content || '') + ', ' + b(f.type !== 'plain-text') + ')');
+		});
+		if (!acc) return;
+		if (invisible) warn(where + '：invisible 主题下 KOOK 不允许带附件的文本段，这张卡发送时可能被拒绝。');
+		if (acc.type === 'button') {
+			const btnText = acc.text && acc.text.content ? acc.text.content : '';
+			const isLink = acc.click === 'link';
+			if (!acc.click) warn(where + '：原按钮 click 为空（点击无反应的死按钮），构建器只能做链接/回调按钮，已按回调按钮处理。');
+			emit('KBR_CardFieldsAttachButton(card, ' + q(acc.theme || 'primary') + ', ' + q(btnText) + ', ' + q(acc.value || '') + ', ' + b(isLink) + ')');
+		} else if (acc.type === 'image') {
+			emit('KBR_CardFieldsAttachImage(card, ' + q(acc.src || '') + ', ' + b(acc.circle === true) + ', ' + b(m.mode === 'left') + ')');
+		} else {
+			warn(where + '：附件类型无法识别，已丢失。实际内容：' + JSON.stringify(acc).substring(0, 100));
+		}
+		return;
+	}
+
+	const content = t.content || '';
+	const kmd = t.type === 'kmarkdown';
+
+	if (!acc) {
+		emit('KBR_CardAddText(card, ' + q(content) + ', ' + b(kmd) + ')');
+		return;
+	}
+
+	if (invisible) warn(where + '：invisible 主题下 KOOK 不允许带附件的文本段，这张卡发送时可能被拒绝。');
+
+	if (acc.type === 'button') {
+		if (m.mode === 'left') warn(where + '：按钮附件按 KOOK 规则不能放在左侧，已强制改为右侧。');
+		const btnText = acc.text && acc.text.content ? acc.text.content : '';
+		const isLink = acc.click === 'link';
+		if (!acc.click) warn(where + '：原按钮 click 为空（点击无反应的死按钮），构建器只能做链接/回调按钮，已按回调按钮处理。');
+		emit('KBR_CardAddTextButton(card, ' + q(content) + ', ' + b(kmd) + ', ' +
+			q(acc.theme || 'primary') + ', ' + q(btnText) + ', ' + q(acc.value || '') + ', ' + b(isLink) + ')');
+		return;
+	}
+
+	if (acc.type === 'image') {
+		if (acc.size && acc.size !== 'lg') warn(where + '：附件图片的 size=' + acc.size + ' 构建器暂不支持，按默认大小处理。');
+		emit('KBR_CardAddTextImage(card, ' + q(content) + ', ' + b(kmd) + ', ' +
+			q(acc.src || '') + ', ' + b(acc.circle === true) + ', ' + b(m.mode === 'left') + ')');
+		return;
+	}
+
+	warn(where + '：附件类型无法识别，退化为纯文本。实际内容：' + JSON.stringify(acc).substring(0, 100));
+	emit('KBR_CardAddText(card, ' + q(content) + ', ' + b(kmd) + ')');
+}
+
+function emitButton(fn, el, where, emit, warn) {
+	const btnText = el.text && el.text.content ? el.text.content : '';
+	const isLink = el.click === 'link';
+	if (!el.click) warn(where + '：按钮「' + btnText + '」click 为空（死按钮），已按回调按钮处理。');
+	if (el.text && el.text.type === 'kmarkdown') warn(where + '：按钮「' + btnText + '」文字是 KMarkdown，构建器按钮文字只支持纯文本，格式会丢失。');
+	emit(fn + '(card, ' + q(el.theme || 'primary') + ', ' + q(btnText) + ', ' + q(el.value || '') + ', ' + b(isLink) + ')');
+}
+
+function text(t) { return t && t.content ? t.content : ''; }
+
+function escapeHtml(s) {
+	return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+}
+
+function showError(msg) {
+	const errBox = document.getElementById('error');
+	errBox.textContent = msg;
+	errBox.style.display = 'block';
+}
+
+function copyOutput() {
+	const out = document.getElementById('output');
+	const hint = document.getElementById('copyHint');
+	if (!out.value) { hint.textContent = '还没有内容可复制'; return; }
+	out.select();
+	out.setSelectionRange(0, out.value.length);
+	if (navigator.clipboard && navigator.clipboard.writeText) {
+		navigator.clipboard.writeText(out.value).then(
+			function () { hint.textContent = '已复制'; },
+			function () { document.execCommand('copy'); hint.textContent = '已复制'; });
+	} else {
+		document.execCommand('copy');
+		hint.textContent = '已复制';
+	}
+	setTimeout(function () { hint.textContent = ''; }, 2000);
+}
+</script>
+
+</body>
+</html>
