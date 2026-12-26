@@ -1,6 +1,6 @@
 #pragma once
 
-#include "KOOK-rate-limit.hpp"
+#include "kook-rate-limit.hpp"
 #include <condition_variable>
 #include <functional>
 #include <iterator>

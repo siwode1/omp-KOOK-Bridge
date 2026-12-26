@@ -3,7 +3,7 @@
  *  Copyright (c) 2026 Neufox
  */
 
-#include "KOOK-log.hpp"
+#include "kook-log.hpp"
 #include <core.hpp>
 #include "samp-plugin.hpp"
 #include <atomic>
