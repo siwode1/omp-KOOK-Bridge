@@ -27,7 +27,7 @@ set(CMAKE_CXX_STANDARD_REQUIRED ON)
 # Sources are UTF-8 (Chinese comments/strings); without this MSVC assumes the
 # system codepage (GBK on zh-CN Windows) and spam-warns C4819.
 if(MSVC)
-	add_compile_options(/utf-8)
+	add_compile_options(/utf-8 /bigobj)
 endif()
 
 configure_file(

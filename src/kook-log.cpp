@@ -8,12 +8,13 @@
 #include "samp-plugin.hpp"
 #include <atomic>
 #include <chrono>
-#include <cstdio>
 #include <ctime>
 #include <deque>
 #include <filesystem>
 #include <fstream>
+#include <iomanip>
 #include <mutex>
+#include <sstream>
 #include <thread>
 #include <utility>
 
@@ -60,11 +61,10 @@ void writeFileLine(const char* levelTag, const std::string& message)
 #else
 	localtime_r(&t, &tm);
 #endif
-	char stamp[32];
-	std::snprintf(stamp, sizeof stamp, "%04d-%02d-%02d %02d:%02d:%02d.%03d",
-		tm.tm_year + 1900, tm.tm_mon + 1, tm.tm_mday, tm.tm_hour, tm.tm_min, tm.tm_sec,
-		static_cast<int>(ms.count()));
-	g_file << '[' << stamp << "] [" << levelTag << "] [t:" << std::this_thread::get_id() << "] " << message << '\n';
+	std::ostringstream stamp;
+	stamp << std::put_time(&tm, "%Y-%m-%d %H:%M:%S") << '.'
+		<< std::setfill('0') << std::setw(3) << static_cast<long long>(ms.count());
+	g_file << '[' << stamp.str() << "] [" << levelTag << "] [t:" << std::this_thread::get_id() << "] " << message << '\n';
 	g_file.flush();
 }
 
