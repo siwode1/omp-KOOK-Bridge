@@ -26,7 +26,17 @@ jobs:
         with:
           submodules: recursive
 
+      - name: Cache vcpkg
+        id: vcpkg-cache
+        uses: actions/cache@v4
+        with:
+          path: vcpkg
+          key: vcpkg-${{ matrix.triplet }}-${{ hashFiles('.github/workflows/release.yml') }}
+          restore-keys: |
+            vcpkg-${{ matrix.triplet }}-
+
       - name: Setup vcpkg
+        if: steps.vcpkg-cache.outputs.cache-hit != 'true'
         shell: pwsh
         run: |
           $vcpkg = "$env:GITHUB_WORKSPACE\vcpkg"
