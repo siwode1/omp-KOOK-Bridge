@@ -74,6 +74,8 @@ Linux: `cmake -S . -B build && cmake --build build`
 
 优先级：环境变量 `KOOK_BOT_TOKEN` > config.json / server.cfg > 脚本调用 `KBR_ConnectBot()`。
 
+机器人连接模式为 [websocket](https://developer.kookapp.cn/doc/websocket)，网关地址由 `/gateway/index` 自动获取，无需单独配置。
+
 config.json 两种写法都支持（`addAlias` 双向别名）：
 
 ```json
