@@ -59,6 +59,7 @@ KOOK 原生的游戏服务器桥接插件，让 SA-MP/open.mp 服务器与 KOOK 
 ## 构建
 
 需要：`omp-sdk/`（含 CMakeLists.txt）与 `samp-sdk/`（含 amx/amx.h）。
+首次克隆请使用 `git clone --recursive`，或在已有仓库执行 `git submodule update --init --recursive`。
 
 ```powershell
 cmake --preset windows-x86
