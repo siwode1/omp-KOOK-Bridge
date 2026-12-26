@@ -2,7 +2,7 @@ cmake_minimum_required(VERSION 3.19)
 option(KOOK_BRIDGE_BUILD_32BIT "Build the 32-bit plugin used by 32-bit SA-MP servers" OFF)
 # Plain variable, not a cache entry: a cached copy would survive edits to
 # this line and silently ship stale version numbers on every later bump.
-set(KOOK_BRIDGE_VERSION "1.1.1")
+set(KOOK_BRIDGE_VERSION "1.1.2")
 
 if(NOT KOOK_BRIDGE_VERSION MATCHES "^[0-9]+\\.[0-9]+\\.[0-9]+$")
 	message(FATAL_ERROR "KOOK_BRIDGE_VERSION must use MAJOR.MINOR.PATCH format (got '${KOOK_BRIDGE_VERSION}')")
@@ -76,7 +76,7 @@ endif()
 set(Boost_USE_STATIC_LIBS ${KOOK_BRIDGE_STATIC_DEPS})
 set(Boost_USE_MULTITHREADED ON)
 set(Boost_USE_STATIC_RUNTIME OFF)
-find_package(Boost 1.70 REQUIRED COMPONENTS system)
+find_package(Boost 1.70 REQUIRED)
 
 if(NOT KOOK_BRIDGE_SAMP_SDK_DIR)
 	find_path(KOOK_BRIDGE_SAMP_SDK_DIR amx/amx.h)
