@@ -113,12 +113,21 @@ jobs:
 
       - name: Configure
         run: |
+          ssl_args=()
+          if [ "${{ matrix.bits }}" = "86" ] && [ "${{ matrix.static_deps }}" = "OFF" ]; then
+            ssl_args+=(
+              "-DOPENSSL_INCLUDE_DIR=/usr/include"
+              "-DOPENSSL_SSL_LIBRARY=/usr/lib/i386-linux-gnu/libssl.so"
+              "-DOPENSSL_CRYPTO_LIBRARY=/usr/lib/i386-linux-gnu/libcrypto.so"
+            )
+          fi
           cmake -S . -B "build/${{ matrix.name }}" \
             -DCMAKE_BUILD_TYPE=Release \
             -DBUILD_TESTING=ON \
             -DKOOK_BRIDGE_STATIC_DEPS=${{ matrix.static_deps }} \
             -DKOOK_BRIDGE_BUILD_32BIT=${{ matrix.build_32bit }} \
-            -DKOOK_BRIDGE_SAMP_SDK_DIR="$GITHUB_WORKSPACE/samp-sdk"
+            -DKOOK_BRIDGE_SAMP_SDK_DIR="$GITHUB_WORKSPACE/samp-sdk" \
+            "${ssl_args[@]}"
 
       - name: Build
         run: cmake --build "build/${{ matrix.name }}" --parallel $(nproc)
